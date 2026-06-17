@@ -1,0 +1,22 @@
+services:
+  supertonic:
+    container_name: supertonic-3-docker-cpu
+    image: supertonic-3-docker-cpu
+    build: .
+    ports:
+      - "${HOST_PORT:-8088}:8000"
+    environment:
+      MODEL_NAME: supertonic-3
+      MODEL_DIR: /models/supertonic-3
+      VOICES_DIR: /models/voices
+      SUPERTONIC_CACHE_DIR: /models
+      HF_HOME: /models/hf
+      CONFIG_PATH: /app/config.yaml
+    volumes:
+      # Model weights + voice styles persist here. First boot downloads ~400 MB once;
+      # later boots find the ONNX modules already present and skip the download.
+      - supertonic-models:/models
+    restart: unless-stopped
+
+volumes:
+  supertonic-models:

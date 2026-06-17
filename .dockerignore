@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+.git/
+.gitignore
+models/
+results/
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.opus

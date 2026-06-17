@@ -1,0 +1,23 @@
+# Supertonic-3 TTS service configuration.
+# Environment variables (MODEL_NAME, MODEL_DIR, ...) override every value here.
+
+model_name: supertonic-3
+model_dir: /models/supertonic-3
+# Extra directory scanned for custom <name>.json voice-style files (Supertonic Voice Builder output).
+voices_dir: /models/voices
+
+# onnxruntime thread pools (null = let onnxruntime decide).
+intra_op_threads: null
+inter_op_threads: null
+
+# Synthesis defaults applied when a request omits the field.
+default_voice: M4
+default_language: en
+default_speed: 1.05
+default_total_steps: 8
+default_silence_duration: 0.3
+default_format: wav
+
+# Synthesize a short phrase on boot and log duration / realtime factor.
+startup_self_test: true
+self_test_text: "Supertonic three is online and ready to synthesize speech."

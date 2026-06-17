@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Supertonic 3 · TTS Tester</title>
+<style>
+  :root {
+    --bg-0: #0a0e17; --bg-1: #0e1422; --card: #131b2d; --card-2: #0f1626;
+    --border: #1f2b43; --border-soft: #1a2235; --text: #e7ecf6; --muted: #8b97b3;
+    --faint: #5d6886; --accent: #6366f1; --accent-2: #818cf8; --cyan: #22d3ee;
+    --green: #34d399; --amber: #fbbf24; --red: #f87171;
+    --shadow: 0 18px 50px rgba(0,0,0,0.45); --radius: 16px;
+    --mono: "SF Mono","JetBrains Mono","Fira Code",ui-monospace,Consolas,monospace;
+    --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; font-family: var(--sans); color: var(--text);
+    background:
+      radial-gradient(1200px 700px at 12% -10%, rgba(99,102,241,0.16), transparent 60%),
+      radial-gradient(900px 600px at 110% 0%, rgba(34,211,238,0.10), transparent 55%),
+      linear-gradient(180deg, var(--bg-0), var(--bg-1));
+    background-attachment: fixed; -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 28px 22px 64px; }
+  header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+  .brand { display: flex; align-items: center; gap: 13px; }
+  .logo { width: 42px; height: 42px; border-radius: 12px; flex: none; display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--accent), var(--cyan)); box-shadow: 0 8px 22px rgba(99,102,241,0.4); }
+  .logo svg { width: 22px; height: 22px; }
+  h1 { font-size: 18px; margin: 0; font-weight: 650; letter-spacing: -0.2px; }
+  .sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .header-right { margin-left: auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .server-field { display: flex; align-items: center; gap: 8px; background: var(--card-2);
+    border: 1px solid var(--border); border-radius: 11px; padding: 7px 11px; }
+  .server-field label { font-size: 11px; color: var(--faint); text-transform: uppercase; letter-spacing: 0.6px; }
+  .server-field input { background: transparent; border: none; color: var(--text);
+    font-family: var(--mono); font-size: 13px; width: 140px; outline: none; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px;
+    font-size: 13px; font-weight: 550; background: var(--card-2); border: 1px solid var(--border);
+    color: var(--muted); white-space: nowrap; }
+  .pill .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--faint); flex: none; }
+  .pill.ok { color: var(--green); border-color: rgba(52,211,153,0.35); }
+  .pill.ok .dot { background: var(--green); box-shadow: 0 0 10px var(--green); }
+  .pill.warn { color: var(--amber); border-color: rgba(251,191,36,0.35); }
+  .pill.warn .dot { background: var(--amber); }
+  .pill.err { color: var(--red); border-color: rgba(248,113,113,0.35); }
+  .pill.err .dot { background: var(--red); }
+  .card { background: linear-gradient(180deg, var(--card), var(--card-2)); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; }
+  .card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .card-head h2 { font-size: 14px; margin: 0; font-weight: 600; letter-spacing: 0.2px; }
+  .card-head .tag { margin-left: auto; font-size: 11px; color: var(--faint); font-family: var(--mono);
+    background: var(--bg-0); border: 1px solid var(--border-soft); padding: 3px 8px; border-radius: 7px; }
+  .ico { color: var(--accent-2); display: grid; place-items: center; }
+  .ico svg { width: 18px; height: 18px; }
+  textarea { width: 100%; resize: vertical; min-height: 120px; line-height: 1.6; background: var(--bg-0);
+    border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 12px 13px;
+    font-size: 14px; font-family: var(--sans); outline: none; transition: border-color .15s, box-shadow .15s; }
+  textarea:focus, select:focus, input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,0.18); }
+  .controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; }
+  @media (max-width: 640px) { .controls { grid-template-columns: 1fr 1fr; } }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 11px; color: var(--faint); text-transform: uppercase; letter-spacing: 0.6px; }
+  select { background: var(--bg-0); border: 1px solid var(--border); color: var(--text); border-radius: 10px;
+    padding: 9px 11px; font-size: 13.5px; font-family: var(--sans); outline: none; appearance: none; cursor: pointer;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b97b3' stroke-width='3'><path d='M6 9l6 6 6-6'/></svg>");
+    background-repeat: no-repeat; background-position: right 11px center; padding-right: 30px; }
+  .slider-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin: 4px 0 8px; }
+  @media (max-width: 640px) { .slider-grid { grid-template-columns: 1fr; } }
+  .slider label { display: flex; justify-content: space-between; font-size: 11px; color: var(--faint);
+    text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 7px; }
+  .slider label b { color: var(--accent-2); font-family: var(--mono); font-weight: 600; }
+  input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 5px; border-radius: 999px;
+    background: var(--border); outline: none; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+    background: var(--accent-2); cursor: pointer; box-shadow: 0 0 0 4px rgba(129,140,248,0.18); }
+  input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border: none; border-radius: 50%;
+    background: var(--accent-2); cursor: pointer; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; align-items: center; }
+  button.btn { border: 1px solid var(--border); background: var(--card-2); color: var(--text); border-radius: 10px;
+    padding: 11px 18px; font-size: 13.5px; font-weight: 550; cursor: pointer; display: inline-flex;
+    align-items: center; gap: 8px; transition: background .15s, border-color .15s, transform .1s; }
+  button.btn:hover { background: #1a2338; border-color: #2a3754; }
+  button.btn:active { transform: scale(0.97); }
+  button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; color: #fff; }
+  button.btn.primary:hover { filter: brightness(1.08); }
+  button.btn svg { width: 16px; height: 16px; }
+  .spinner { width: 15px; height: 15px; border: 2px solid rgba(255,255,255,0.35); border-top-color: #fff;
+    border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  audio { width: 100%; margin-top: 18px; border-radius: 10px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .stat { background: var(--card-2); border: 1px solid var(--border-soft); border-radius: 9px; padding: 7px 11px; min-width: 84px; }
+  .stat .k { font-size: 10px; color: var(--faint); text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat .v { font-size: 14px; font-weight: 600; font-family: var(--mono); margin-top: 2px; }
+  .stat .v.accent { color: var(--cyan); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .taglabel { font-size: 11px; color: var(--faint); text-transform: uppercase; letter-spacing: 0.6px; margin-top: 18px; }
+  .chip.tag { font-family: var(--mono); color: var(--accent-2); border-color: rgba(129,140,248,0.3); }
+  .chip { font-size: 12px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--card-2); color: var(--muted); cursor: pointer; transition: all .15s; }
+  .chip:hover { color: var(--text); border-color: var(--accent); background: rgba(99,102,241,0.12); }
+  .log { font-family: var(--mono); font-size: 11.5px; color: var(--faint); margin-top: 18px; max-height: 120px;
+    overflow-y: auto; line-height: 1.65; }
+  .log .t { color: var(--faint); }
+  .log .e-error { color: var(--red); }
+  .log .e-ok { color: var(--green); }
+  .log .e-info { color: var(--muted); }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-thumb { background: #233151; border-radius: 999px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Supertonic 3 · TTS Tester</h1>
+        <div class="sub">On-device multilingual text-to-speech · ONNX Runtime</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="server-field">
+        <label>Server</label>
+        <input id="server" value="" spellcheck="false" placeholder="localhost:8088" />
+      </div>
+      <span id="status" class="pill"><span class="dot"></span><span id="statusText">Checking…</span></span>
+    </div>
+  </header>
+
+  <div class="card">
+    <div class="card-head">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg></span>
+      <h2>Text to Speech</h2>
+      <span class="tag" id="srTag">44100 Hz</span>
+    </div>
+
+    <textarea id="text" placeholder="Type something to synthesize…">This morning, I took a walk in the park, and the sound of the birds and the breeze was so pleasant that I stopped for a long time just to listen.</textarea>
+
+    <div class="controls">
+      <div class="field"><label for="voice">Voice</label><select id="voice"></select></div>
+      <div class="field"><label for="lang">Language</label><select id="lang"></select></div>
+      <div class="field"><label for="format">Format</label><select id="format"></select></div>
+    </div>
+
+    <div class="slider-grid">
+      <div class="slider"><label>Speed <b id="speedV">1.05</b></label><input type="range" id="speed" min="0.5" max="2" step="0.05" value="1.05" /></div>
+      <div class="slider"><label>Denoise steps <b id="stepsV">8</b></label><input type="range" id="steps" min="3" max="16" step="1" value="8" /></div>
+      <div class="slider"><label>Chunk silence <b id="silV">0.30</b></label><input type="range" id="sil" min="0" max="1" step="0.05" value="0.3" /></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn primary" id="synthBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Synthesize
+      </button>
+      <button class="btn" id="downloadBtn" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        Download
+      </button>
+    </div>
+
+    <audio id="player" controls style="display:none"></audio>
+
+    <div class="stats" id="stats" style="display:none">
+      <div class="stat"><div class="k">Audio</div><div class="v" id="stDur">–</div></div>
+      <div class="stat"><div class="k">Wall</div><div class="v" id="stWall">–</div></div>
+      <div class="stat"><div class="k">RTF</div><div class="v accent" id="stRtf">–</div></div>
+      <div class="stat"><div class="k">Size</div><div class="v" id="stSize">–</div></div>
+    </div>
+
+    <div class="taglabel">Expression tags · click to insert into the text</div>
+    <div class="chips" id="tagchips"></div>
+
+    <div class="taglabel">Example phrases</div>
+    <div class="chips" id="chips"></div>
+    <div class="log" id="log"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const FALLBACK_VOICES = ["F1","F2","F3","F4","F5","M1","M2","M3","M4","M5"];
+const FALLBACK_LANGS = [["en","English"],["ko","Korean"],["ja","Japanese"],["es","Spanish"],["fr","French"],
+  ["de","German"],["hi","Hindi"],["pt","Portuguese"],["it","Italian"],["ru","Russian"],["na","Auto / unknown"]];
+const FALLBACK_FORMATS = ["wav","mp3","flac","opus","ogg"];
+
+let lastBlob = null, lastFormat = "wav";
+
+function base() {
+  const host = ($("server").value.trim() || location.host).replace(/^\w+:\/\//, "").replace(/\/$/, "");
+  const secure = location.protocol === "https:";
+  return (secure ? "https" : "http") + "://" + host;
+}
+function setStatus(cls, text) { $("status").className = "pill " + (cls || ""); $("statusText").textContent = text; }
+function log(msg, kind) {
+  const line = document.createElement("div");
+  line.innerHTML = `<span class="t">${new Date().toLocaleTimeString()}</span> <span class="e-${kind||"info"}">${msg}</span>`;
+  $("log").prepend(line);
+  while ($("log").children.length > 50) $("log").lastChild.remove();
+}
+function fillSelect(el, items, getVal, getLabel, def) {
+  el.innerHTML = "";
+  for (const it of items) {
+    const o = document.createElement("option");
+    o.value = getVal(it); o.textContent = getLabel(it);
+    el.appendChild(o);
+  }
+  if (def != null) el.value = def;
+}
+
+fillSelect($("voice"), FALLBACK_VOICES, v => v, v => v, "M4");
+fillSelect($("lang"), FALLBACK_LANGS, l => l[0], l => `${l[1]} (${l[0]})`, "en");
+fillSelect($("format"), FALLBACK_FORMATS, f => f, f => f.toUpperCase(), "wav");
+
+[["speed","speedV",2],["steps","stepsV",0],["sil","silV",2]].forEach(([id,out,d]) => {
+  $(id).addEventListener("input", () => $(out).textContent = parseFloat($(id).value).toFixed(d));
+});
+
+async function probe() {
+  setStatus("warn", "Checking…");
+  try {
+    const r = await fetch(base() + "/ready", { cache: "no-store" });
+    const j = await r.json();
+    if (j.sample_rate) $("srTag").textContent = `${j.sample_rate} Hz`;
+    if (Array.isArray(j.formats) && j.formats.length)
+      fillSelect($("format"), j.formats.filter(f => f !== "pcm"), f => f, f => f.toUpperCase(), j.defaults?.format || "wav");
+    if (j.status === "ready") { setStatus("ok", "Model ready"); log(`Ready · ${j.model_name} · ${j.sample_rate} Hz`, "ok"); }
+    else { setStatus("warn", "Model loading…"); log("Server up, model still loading", "info"); }
+  } catch (e) {
+    setStatus("err", "Disconnected"); log("Could not reach /ready — is the server running?", "error");
+  }
+  try {
+    const v = await (await fetch(base() + "/v1/voices", { cache: "no-store" })).json();
+    if (v.voices?.length) fillSelect($("voice"), v.voices, x => x.name, x => `${x.label} (${x.name})`, "M4");
+  } catch (e) {}
+  try {
+    const l = await (await fetch(base() + "/v1/languages", { cache: "no-store" })).json();
+    if (l.languages?.length) fillSelect($("lang"), l.languages, x => x.code, x => `${x.name} (${x.code})`, "en");
+  } catch (e) {}
+  try {
+    const t = await (await fetch(base() + "/v1/expression-tags", { cache: "no-store" })).json();
+    if (t.expression_tags?.length) renderTags(t.expression_tags.map(x => x.tag));
+  } catch (e) {}
+}
+$("server").addEventListener("change", probe);
+
+async function synthesize() {
+  const text = $("text").value.trim();
+  if (!text) { log("Nothing to synthesize", "info"); return; }
+  const fmt = $("format").value;
+  const body = {
+    text, voice: $("voice").value, language: $("lang").value,
+    speed: parseFloat($("speed").value), total_steps: parseInt($("steps").value, 10),
+    silence_duration: parseFloat($("sil").value), format: fmt
+  };
+
+  const btn = $("synthBtn");
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Synthesizing…';
+  setStatus("warn", "Synthesizing…");
+  const t0 = performance.now();
+  try {
+    const r = await fetch(base() + "/v1/speech", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+    });
+    if (!r.ok) {
+      let detail; try { detail = JSON.stringify((await r.json()).detail); } catch { detail = await r.text(); }
+      throw new Error(`HTTP ${r.status}: ${detail}`);
+    }
+    const blob = await r.blob();
+    lastBlob = blob; lastFormat = fmt;
+    const url = URL.createObjectURL(blob);
+    const player = $("player");
+    player.src = url; player.style.display = "block"; player.play().catch(() => {});
+    $("downloadBtn").disabled = false;
+
+    $("stats").style.display = "flex";
+    const fmtN = (v, d=2) => v == null || v === "n/a" ? "–" : Number(v).toFixed(d);
+    $("stDur").textContent = (r.headers.get("X-Audio-Seconds") ? fmtN(r.headers.get("X-Audio-Seconds")) + "s" : "–");
+    $("stWall").textContent = (r.headers.get("X-Wall-Seconds") ? fmtN(r.headers.get("X-Wall-Seconds")) + "s" : "–");
+    const rtf = r.headers.get("X-RTF"); $("stRtf").textContent = rtf && rtf !== "n/a" ? fmtN(rtf) + "×" : "–";
+    $("stSize").textContent = (blob.size/1024).toFixed(1) + " KB";
+    setStatus("ok", "Done");
+    log(`Synthesized ${(blob.size/1024).toFixed(1)} KB in ${((performance.now()-t0)/1000).toFixed(2)}s`, "ok");
+  } catch (e) {
+    setStatus("err", "Error"); log(e.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg> Synthesize';
+  }
+}
+
+$("synthBtn").addEventListener("click", synthesize);
+$("downloadBtn").addEventListener("click", () => {
+  if (!lastBlob) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(lastBlob); a.download = `speech.${lastFormat}`; a.click();
+});
+
+// Each chip sets both the text box and the language selector. Hover shows the full phrase.
+const SAMPLES = [
+  { lang: "en", label: "EN · pangram",    text: "The quick brown fox jumps over the lazy dog." },
+  { lang: "en", label: "EN · intro",      text: "Welcome to Supertonic three — high quality speech, running entirely on your device." },
+  { lang: "en", label: "EN · <laugh>",    text: "<laugh> <laugh> That was not what I expected at all. <laugh> <laugh>" },
+  { lang: "en", label: "EN · <surprise>", text: "<surprise> Wait... you finished the whole project in one night?" },
+  { lang: "en", label: "EN · <sad>",      text: "<sad> I really thought this time would be different. <sad>" },
+  { lang: "en", label: "EN · <breath>",   text: "Give me a second <breath> okay, I am ready now." },
+  { lang: "hi", label: "HI · नमस्ते",      text: "नमस्ते! आज आप कैसे हैं?" },
+  { lang: "hi", label: "HI · intro",      text: "सुपरटॉनिक तीन आपके डिवाइस पर ही उच्च गुणवत्ता वाली आवाज़ बनाता है।" },
+  { lang: "hi", label: "HI · numbers",    text: "मेरे पास तीन किताबें, दो कलम और एक बैग है।" },
+  { lang: "hi", label: "HI · <laugh>",    text: "<laugh> यह तो बहुत मज़ेदार था! <laugh>" },
+];
+function applySample(s) {
+  $("text").value = s.text;
+  if ([...$("lang").options].some(o => o.value === s.lang)) $("lang").value = s.lang;
+}
+SAMPLES.forEach(s => {
+  const c = document.createElement("button");
+  c.className = "chip"; c.type = "button"; c.textContent = s.label; c.title = s.text;
+  c.addEventListener("click", () => applySample(s));
+  $("chips").appendChild(c);
+});
+
+// ---- Expression tags ----
+const FALLBACK_TAGS = ["<laugh>","<breath>","<sigh>","<surprise>","<scream>","<throatclear>","<sad>","<angry>","<cough>","<yawn>"];
+function insertTag(tag) {
+  const ta = $("text");
+  const start = ta.selectionStart ?? ta.value.length, end = ta.selectionEnd ?? ta.value.length;
+  const before = ta.value.slice(0, start), after = ta.value.slice(end);
+  const lead = before && !before.endsWith(" ") ? " " : "";
+  const ins = lead + tag + " ";
+  ta.value = before + ins + after;
+  const pos = start + ins.length;
+  ta.focus(); ta.setSelectionRange(pos, pos);
+}
+function renderTags(tags) {
+  const box = $("tagchips"); box.innerHTML = "";
+  tags.forEach(t => {
+    const b = document.createElement("button");
+    b.className = "chip tag"; b.type = "button"; b.textContent = t;
+    b.addEventListener("click", () => insertTag(t));
+    box.appendChild(b);
+  });
+}
+renderTags(FALLBACK_TAGS);
+
+probe();
+</script>
+</body>
+</html>
